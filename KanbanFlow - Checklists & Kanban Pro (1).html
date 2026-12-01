@@ -1,0 +1,2623 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KanbanFlow — Checklists & Kanban por Temas</title>
+
+    <!-- Metatags PWA / Mobile Web App (Pronto para GitHub Pages e Tela Inicial do Celular) -->
+    <meta name="theme-color" content="#0b1120">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="KanbanFlow">
+    <meta name="description" content="Organizador pessoal de Checklists com Kanban por temas, orçamento, prazos e backup em JSON.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2306b6d4'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M20 33l8 8 16-18' fill='none' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+    <style>
+        /* ==================== DESIGN TOKENS (TEMA ESCURO PADRÃO) ==================== */
+        :root, [data-theme="dark"] {
+            --bg: #0a0f1c;
+            --surface: #111827;
+            --surface-2: #1a2335;
+            --surface-3: #243047;
+            --border: #26334a;
+            --border-hover: #3b4f70;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --accent: #06b6d4;
+            --accent-hover: #22d3ee;
+            --accent-soft: rgba(6, 182, 212, 0.14);
+            --indigo: #6366f1;
+            --success: #10b981;
+            --success-soft: rgba(16, 185, 129, 0.14);
+            --warning: #f59e0b;
+            --warning-soft: rgba(245, 158, 11, 0.14);
+            --danger: #f43f5e;
+            --danger-soft: rgba(244, 63, 94, 0.14);
+            --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            --radius: 12px;
+            --radius-lg: 16px;
+        }
+
+        [data-theme="light"] {
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --surface-2: #f8fafc;
+            --surface-3: #e2e8f0;
+            --border: #cbd5e1;
+            --border-hover: #94a3b8;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --accent: #0891b2;
+            --accent-hover: #06b6d4;
+            --accent-soft: rgba(8, 145, 178, 0.12);
+            --indigo: #4f46e5;
+            --success: #059669;
+            --success-soft: rgba(5, 150, 105, 0.12);
+            --warning: #d97706;
+            --warning-soft: rgba(217, 119, 6, 0.12);
+            --danger: #e11d48;
+            --danger-soft: rgba(225, 29, 72, 0.12);
+            --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+        }
+
+        /* ==================== RESET & BASE ==================== */
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.45;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+
+        button, input, select, textarea {
+            font-family: inherit;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+        /* ==================== HEADER ==================== */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-top {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 10px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), var(--indigo));
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .metric-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 10px;
+            border-radius: 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .progress-track {
+            width: 64px;
+            height: 6px;
+            background: var(--surface-3);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--indigo));
+            border-radius: 999px;
+            transition: width 0.25s ease;
+        }
+
+        .budget-pill {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 10px;
+            background: var(--success-soft);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: var(--success);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .budget-pill.visible { display: inline-flex; }
+
+        .controls-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Busca */
+        .search-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            min-width: 210px;
+            flex: 1;
+            max-width: 280px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 7px 66px 7px 12px;
+            border-radius: 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent);
+        }
+
+        .search-scope-btn {
+            position: absolute;
+            right: 5px;
+            padding: 3px 8px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 700;
+            background: var(--surface-3);
+            color: var(--text);
+        }
+
+        .search-scope-btn.global {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .global-results {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            max-height: 280px;
+            overflow-y: auto;
+            z-index: 300;
+            padding: 6px;
+            display: none;
+        }
+
+        .global-results.open { display: block; }
+
+        .global-result-item {
+            width: 100%;
+            text-align: left;
+            padding: 8px 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .global-result-item:hover { background: var(--surface-2); }
+
+        .ctrl-select, .ctrl-btn {
+            padding: 7px 10px;
+            border-radius: 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ctrl-btn:hover, .ctrl-select:hover {
+            border-color: var(--border-hover);
+            background: var(--surface-3);
+        }
+
+        .view-toggle {
+            display: inline-flex;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 2px;
+        }
+
+        .view-toggle button {
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .view-toggle button.active {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        /* ==================== BARRA DE ABAS ==================== */
+        .tabs-bar {
+            background: var(--bg);
+            border-top: 1px solid var(--border);
+        }
+
+        .tabs-inner {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 8px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow-x: auto;
+        }
+
+        .tab-chip {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            background: transparent;
+            flex-shrink: 0;
+        }
+
+        .tab-chip.active {
+            background: var(--surface);
+            border-color: var(--accent);
+        }
+
+        .tab-chip-btn {
+            padding: 6px 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .tab-chip.active .tab-chip-btn { color: var(--text); }
+
+        .tab-count {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 6px;
+            background: var(--surface-2);
+            color: var(--text-muted);
+        }
+
+        .tab-chip.active .tab-count {
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+
+        .tab-actions {
+            display: inline-flex;
+            align-items: center;
+            padding-right: 6px;
+            gap: 2px;
+        }
+
+        .tab-icon-btn {
+            padding: 4px 6px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .tab-icon-btn:hover { background: var(--surface-3); color: var(--text); }
+        .tab-icon-btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
+
+        .btn-new-tab {
+            padding: 6px 12px;
+            border-radius: 10px;
+            border: 1px dashed var(--accent);
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .btn-new-tab:hover { background: var(--accent-soft); }
+
+        /* ==================== ÁREA PRINCIPAL ==================== */
+        .app-main {
+            flex: 1;
+            overflow-x: auto;
+            padding: 16px;
+        }
+
+        /* Modo Quadro */
+        .kanban-board {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            min-height: calc(100vh - 180px);
+            padding-bottom: 24px;
+        }
+
+        .kanban-column {
+            width: 320px;
+            min-width: 300px;
+            max-width: 88vw;
+            flex-shrink: 0;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            display: flex;
+            flex-direction: column;
+            max-height: calc(100vh - 190px);
+        }
+
+        .kanban-column.drop-active {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent-soft);
+        }
+
+        .col-header {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .col-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .col-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .col-title {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .col-count {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: var(--surface-3);
+            color: var(--text-muted);
+        }
+
+        .col-budget {
+            margin-top: 6px;
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: var(--success-soft);
+            color: var(--success);
+        }
+
+        .col-cards {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 90px;
+        }
+
+        .col-footer {
+            padding: 8px 10px 10px;
+        }
+
+        .btn-add-card {
+            width: 100%;
+            padding: 8px;
+            border-radius: 10px;
+            background: var(--surface-2);
+            border: 1px dashed var(--border);
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .btn-add-card:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .btn-add-col {
+            width: 280px;
+            min-width: 260px;
+            height: 54px;
+            flex-shrink: 0;
+            border-radius: var(--radius-lg);
+            border: 2px dashed var(--border);
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .btn-add-col:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ==================== CARTÃO KANBAN ==================== */
+        .card {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .card:hover {
+            border-color: var(--border-hover);
+        }
+
+        .card.dragging {
+            opacity: 0.45;
+        }
+
+        .card.highlight {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .card-top-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* Alça dedicada para arrastar sem bloquear cliques */
+        .drag-handle {
+            cursor: grab;
+            padding: 2px 5px;
+            border-radius: 6px;
+            color: var(--text-muted);
+            font-size: 15px;
+            line-height: 1;
+            user-select: none;
+        }
+
+        .drag-handle:hover {
+            background: var(--surface-3);
+            color: var(--text);
+        }
+
+        .drag-handle:active { cursor: grabbing; }
+
+        .card-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .card-btn {
+            padding: 4px 7px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+
+        .card-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .card-btn.danger:hover {
+            border-color: var(--danger);
+            color: var(--danger);
+            background: var(--danger-soft);
+        }
+
+        .badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+        }
+
+        .badge-alta { background: var(--danger-soft); color: var(--danger); border-color: rgba(244,63,94,0.3); }
+        .badge-media { background: var(--warning-soft); color: var(--warning); border-color: rgba(245,158,11,0.3); }
+        .badge-baixa { background: var(--success-soft); color: var(--success); border-color: rgba(16,185,129,0.3); }
+        .badge-due { background: var(--surface-3); color: var(--text-muted); }
+        .badge-overdue { background: var(--danger-soft); color: var(--danger); }
+        .badge-today { background: var(--warning-soft); color: var(--warning); }
+
+        .tags-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .tag-chip {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 5px;
+            background: rgba(99, 102, 241, 0.15);
+            color: #818cf8;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            word-break: break-word;
+        }
+
+        .card-title:hover { color: var(--accent); }
+
+        .card-meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .price-tag {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: var(--success-soft);
+            color: var(--success);
+        }
+
+        .card-link {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .card-link:hover { text-decoration: underline; }
+
+        .notes-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 7px 9px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .notes-text {
+            margin: 0;
+            font-size: 12px;
+            color: var(--text-muted);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .btn-copy-mini {
+            padding: 3px 7px;
+            border-radius: 6px;
+            background: var(--surface-3);
+            font-size: 10px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .btn-copy-mini:hover { background: var(--accent); color: #fff; }
+
+        /* Checklist inline no cartão */
+        .chk-section {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .chk-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .chk-bar {
+            width: 100%;
+            height: 5px;
+            background: var(--surface-3);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .chk-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--indigo));
+            transition: width 0.2s;
+        }
+
+        .chk-bar-fill.done { background: var(--success); }
+
+        .chk-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 160px;
+            overflow-y: auto;
+        }
+
+        .chk-item-label {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 3px 4px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .chk-item-label:hover { background: var(--surface-3); }
+
+        .chk-item-label input[type="checkbox"] {
+            margin-top: 2px;
+            width: 15px;
+            height: 15px;
+            accent-color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .chk-done {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .card-move-row {
+            display: flex;
+            justify-content: space-between;
+            padding-top: 6px;
+            border-top: 1px solid var(--border);
+        }
+
+        .btn-move {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            padding: 3px 7px;
+            border-radius: 6px;
+        }
+
+        .btn-move:hover:not(:disabled) {
+            background: var(--surface-3);
+            color: var(--accent);
+        }
+
+        /* ==================== MODO LISTA (CELULAR) ==================== */
+        .list-view {
+            max-width: 780px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding-bottom: 32px;
+        }
+
+        .list-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+
+        .list-section-header {
+            padding: 12px 14px;
+            background: var(--surface-2);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .list-card {
+            padding: 14px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .list-card:last-child { border-bottom: none; }
+
+        .list-chk-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: var(--surface-2);
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .list-chk-label input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        /* ==================== MODAIS (FILHOS DIRETOS DO BODY, Z-INDEX 9999) ==================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(5, 10, 22, 0.78);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 640px;
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .modal-box.small { max-width: 440px; }
+
+        .modal-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            font-size: 18px;
+            padding: 4px 8px;
+            border-radius: 8px;
+            color: var(--text-muted);
+        }
+
+        .modal-close:hover { background: var(--surface-3); color: var(--text); }
+
+        .modal-body {
+            padding: 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .form-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        @media (max-width: 600px) {
+            .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+        }
+
+        .field-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .field-input, .field-select, .field-textarea {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            font-size: 14px;
+            color: var(--text);
+            outline: none;
+        }
+
+        .field-input:focus, .field-select:focus, .field-textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent-soft);
+        }
+
+        .field-textarea {
+            resize: vertical;
+            min-height: 68px;
+        }
+
+        /* Checklist dentro do modal */
+        .modal-chk-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+        }
+
+        .modal-chk-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .modal-chk-row input[type="text"] {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            font-size: 14px;
+            color: var(--text);
+            padding: 3px 4px;
+        }
+
+        .modal-chk-row input[type="text"].is-done {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .btn-remove-chk {
+            padding: 4px 8px;
+            border-radius: 6px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .btn-remove-chk:hover {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .add-chk-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .modal-footer {
+            padding: 12px 18px;
+            background: var(--surface-2);
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            padding: 9px 16px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), var(--indigo));
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .btn-primary:hover { filter: brightness(1.08); }
+
+        .btn-secondary {
+            padding: 9px 14px;
+            border-radius: 10px;
+            background: var(--surface-3);
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .btn-danger {
+            padding: 9px 14px;
+            border-radius: 10px;
+            background: var(--danger-soft);
+            color: var(--danger);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .btn-danger:hover { background: var(--danger); color: #fff; }
+
+        .btn-warning {
+            padding: 9px 14px;
+            border-radius: 10px;
+            background: var(--warning-soft);
+            color: var(--warning);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .emoji-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+        }
+
+        .emoji-btn {
+            height: 40px;
+            border-radius: 10px;
+            font-size: 20px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+        }
+
+        .emoji-btn.selected {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        /* Toasts */
+        .toast-container {
+            position: fixed;
+            bottom: 16px;
+            right: 16px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .toast {
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff;
+            background: #1e293b;
+            box-shadow: var(--shadow);
+        }
+
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+
+        .empty-msg {
+            text-align: center;
+            padding: 20px 10px;
+            color: var(--text-muted);
+            font-size: 12px;
+            border: 1px dashed var(--border);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== CABEÇALHO ==================== -->
+    <header class="app-header">
+        <div class="header-top">
+            <div class="brand-group">
+                <div class="brand-logo">✓</div>
+                <h1 class="brand-title">KanbanFlow</h1>
+
+                <div class="metric-pill" title="Progresso dos checklists nesta aba">
+                    <div class="progress-track">
+                        <div id="board-progress-bar" class="progress-fill" style="width: 0%;"></div>
+                    </div>
+                    <span id="board-progress-text">0% (0/0)</span>
+                </div>
+
+                <div id="board-budget-pill" class="budget-pill" title="Orçamento total desta aba">
+                    💰 <span id="board-budget-text">R$ 0,00</span>
+                </div>
+            </div>
+
+            <div class="controls-group">
+                <!-- Busca -->
+                <div class="search-wrap">
+                    <input id="search-input" class="search-input" type="text" placeholder="Buscar tarefas...">
+                    <button id="btn-search-scope" class="search-scope-btn" type="button" title="Alternar entre Aba atual e Global">Aba</button>
+                    <div id="global-results" class="global-results"></div>
+                </div>
+
+                <!-- Filtro Prioridade -->
+                <select id="priority-filter" class="ctrl-select" aria-label="Filtrar por prioridade">
+                    <option value="all">Prioridade: Todas</option>
+                    <option value="alta">🔴 Alta</option>
+                    <option value="media">🟡 Média</option>
+                    <option value="baixa">🟢 Baixa</option>
+                </select>
+
+                <!-- Modo Quadro / Lista -->
+                <div class="view-toggle">
+                    <button id="btn-view-kanban" type="button">Quadro</button>
+                    <button id="btn-view-list" type="button">Lista</button>
+                </div>
+
+                <!-- Arquivados -->
+                <button id="btn-archived" class="ctrl-btn" type="button" title="Cartões arquivados">
+                    📦 <span id="archived-count">0</span>
+                </button>
+
+                <!-- Backup JSON -->
+                <button id="btn-backup" class="ctrl-btn" type="button" title="Exportar/Importar JSON e GitHub Pages">
+                    ☁️ Backup
+                </button>
+
+                <!-- Tema -->
+                <button id="btn-theme" class="ctrl-btn" type="button" title="Alternar Tema Escuro/Claro">
+                    🌙
+                </button>
+            </div>
+        </div>
+
+        <!-- Barra de Abas -->
+        <div class="tabs-bar">
+            <div class="tabs-inner">
+                <div id="tabs-container" style="display:flex; gap:8px; align-items:center;"></div>
+                <button id="btn-new-tab" class="btn-new-tab" type="button">+ Nova Aba</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+    <main class="app-main">
+        <div id="board-container"></div>
+    </main>
+
+    <!-- ==================== MODAL DE EDIÇÃO DE CARTÃO (FILHO DIRETO DO BODY) ==================== -->
+    <div id="card-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="card-modal-title">Editar Cartão</h3>
+                <button id="btn-close-card-modal" class="modal-close" type="button" aria-label="Fechar">✕</button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Título -->
+                <div>
+                    <label class="field-label" for="edit-title">Título</label>
+                    <input id="edit-title" class="field-input" type="text" placeholder="Ex: Documentos, Monitor 34&quot;...">
+                </div>
+
+                <!-- Coluna, Prioridade e Prazo -->
+                <div class="form-grid-3">
+                    <div>
+                        <label class="field-label" for="edit-column">Coluna</label>
+                        <select id="edit-column" class="field-select"></select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="edit-priority">Prioridade</label>
+                        <select id="edit-priority" class="field-select">
+                            <option value="alta">🔴 Alta</option>
+                            <option value="media">🟡 Média</option>
+                            <option value="baixa">🟢 Baixa</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="edit-due">Prazo</label>
+                        <input id="edit-due" class="field-input" type="date">
+                    </div>
+                </div>
+
+                <!-- Preço e Link -->
+                <div class="form-grid-2">
+                    <div>
+                        <label class="field-label" for="edit-price">Preço (R$)</label>
+                        <input id="edit-price" class="field-input" type="number" step="0.01" min="0" placeholder="0.00">
+                    </div>
+                    <div>
+                        <label class="field-label" for="edit-link">Link / URL</label>
+                        <input id="edit-link" class="field-input" type="url" placeholder="https://...">
+                    </div>
+                </div>
+
+                <!-- Etiquetas -->
+                <div>
+                    <label class="field-label" for="edit-tags">Etiquetas (separadas por vírgula)</label>
+                    <input id="edit-tags" class="field-input" type="text" placeholder="Ex: Mala, Urgente, Hardware">
+                </div>
+
+                <!-- Notas Rápidas -->
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                        <label class="field-label" for="edit-notes" style="margin:0;">Notas Rápidas</label>
+                        <button id="btn-copy-edit-notes" type="button" class="btn-copy-mini">📋 Copiar Nota</button>
+                    </div>
+                    <textarea id="edit-notes" class="field-textarea" placeholder="Endereços, horários, observações ou especificações..."></textarea>
+                </div>
+
+                <!-- Checklist Completo -->
+                <div style="border-top:1px solid var(--border); padding-top:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <label class="field-label" style="margin:0;">Checklist</label>
+                        <span id="edit-chk-counter" style="font-size:12px; font-weight:700; color:var(--accent);">0/0 (0%)</span>
+                    </div>
+                    <div class="chk-bar" style="margin-bottom:10px;">
+                        <div id="edit-chk-bar" class="chk-bar-fill" style="width:0%;"></div>
+                    </div>
+
+                    <div id="edit-chk-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;"></div>
+
+                    <div class="add-chk-row">
+                        <input id="new-chk-input" class="field-input" type="text" placeholder="Novo item do checklist...">
+                        <button id="btn-add-chk" class="btn-secondary" type="button" style="white-space:nowrap;">+ Adicionar item</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <div style="display:flex; gap:8px;">
+                    <button id="btn-archive-card" class="btn-warning" type="button">📦 Arquivar</button>
+                    <button id="btn-delete-card-modal" class="btn-danger" type="button">🗑️ Excluir Cartão</button>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button id="btn-cancel-card-modal" class="btn-secondary" type="button">Cancelar</button>
+                    <button id="btn-save-card" class="btn-primary" type="button">Salvar Alterações</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL DE CRIAR / EDITAR ABA ==================== -->
+    <div id="tab-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-box small">
+            <div class="modal-header">
+                <h3 id="tab-modal-title">Nova Aba</h3>
+                <button id="btn-close-tab-modal" class="modal-close" type="button">✕</button>
+            </div>
+            <div class="modal-body">
+                <div>
+                    <label class="field-label" for="tab-name-input">Nome da Aba</label>
+                    <input id="tab-name-input" class="field-input" type="text" placeholder="Ex: Estudos, Trabalho, Treino...">
+                </div>
+                <div>
+                    <label class="field-label">Ícone</label>
+                    <div id="emoji-grid" class="emoji-grid"></div>
+                </div>
+                <div id="tab-template-wrap">
+                    <label class="field-label" for="tab-template-select">Modelo de Colunas</label>
+                    <select id="tab-template-select" class="field-select">
+                        <option value="kanban">Kanban Padrão (A Fazer • Em Andamento • Concluído)</option>
+                        <option value="viagem">Viagem (A Separar • Na Mala • Pronto)</option>
+                        <option value="compras">Compras / Setup (Pesquisando • No Carrinho • Comprado)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer" style="justify-content:flex-end;">
+                <button id="btn-cancel-tab-modal" class="btn-secondary" type="button">Cancelar</button>
+                <button id="btn-save-tab" class="btn-primary" type="button">Salvar Aba</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL DE ARQUIVADOS ==================== -->
+    <div id="archived-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>📦 Cartões Arquivados</h3>
+                <button id="btn-close-archived" class="modal-close" type="button">✕</button>
+            </div>
+            <div id="archived-list" class="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL DE BACKUP JSON & GITHUB PAGES ==================== -->
+    <div id="backup-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>☁️ Backup JSON & GitHub Pages</h3>
+                <button id="btn-close-backup" class="modal-close" type="button">✕</button>
+            </div>
+            <div class="modal-body">
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <button id="btn-export-json" class="btn-primary" type="button">⬇️ Exportar JSON</button>
+                    <label for="import-json-file" class="btn-secondary" style="cursor:pointer; display:inline-flex; align-items:center;">⬆️ Importar JSON</label>
+                    <input id="import-json-file" type="file" accept=".json" style="display:none;">
+                    <button id="btn-reset-data" class="btn-danger" type="button">↺ Restaurar Exemplos</button>
+                </div>
+                <div style="border-top:1px solid var(--border); padding-top:12px; font-size:13px; color:var(--text-muted);">
+                    <strong style="color:var(--text);">Como hospedar grátis no GitHub Pages:</strong>
+                    <ol style="padding-left:18px; margin:8px 0 0; display:flex; flex-direction:column; gap:6px;">
+                        <li>Salve este arquivo como <code>index.html</code>.</li>
+                        <li>Suba em um repositório público no GitHub.</li>
+                        <li>Vá em <strong>Settings → Pages</strong>, selecione a branch <strong>main</strong> e clique em <strong>Save</strong>.</li>
+                        <li>No celular, abra o link e toque em <strong>Adicionar à tela inicial</strong>.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL DE CONFIRMAÇÃO / PROMPT PRÓPRIO ==================== -->
+    <div id="dialog-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-box small">
+            <div class="modal-header">
+                <h3 id="dialog-title">Confirmação</h3>
+            </div>
+            <div class="modal-body">
+                <p id="dialog-message" style="margin:0; color:var(--text-muted);"></p>
+                <input id="dialog-input" class="field-input" type="text" style="display:none;">
+            </div>
+            <div class="modal-footer" style="justify-content:flex-end;">
+                <button id="dialog-cancel" class="btn-secondary" type="button">Cancelar</button>
+                <button id="dialog-confirm" class="btn-primary" type="button">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOASTS ==================== -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_KEY = 'kanbanflow_standalone_v1';
+            const THEME_KEY = 'kanbanflow_theme_standalone';
+            const VIEW_KEY = 'kanbanflow_view_standalone';
+
+            const EMOJIS = ['✈️', '🖥️', '📋', '💼', '📚', '🏋️', '💰', '🏠', '🎮', '🛒', '📝', '🚀'];
+            const TEMPLATES = {
+                kanban: ['A Fazer', 'Em Andamento', 'Concluído'],
+                viagem: ['A Separar', 'Na Mala', 'Pronto'],
+                compras: ['Pesquisando', 'No Carrinho', 'Comprado']
+            };
+
+            function uid(prefix) {
+                return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+            }
+
+            function offsetDate(days) {
+                const d = new Date();
+                d.setDate(d.getDate() + days);
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+
+            function formatBRL(val) {
+                const n = Number(val);
+                if (!n || isNaN(n)) return '';
+                return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            }
+
+            function esc(str) {
+                const d = document.createElement('div');
+                d.textContent = str == null ? '' : String(str);
+                return d.innerHTML;
+            }
+
+            function createInitialState() {
+                return {
+                    activeBoardId: 'board-viagem',
+                    boards: [
+                        {
+                            id: 'board-viagem',
+                            name: 'Viagem SP',
+                            icon: '✈️',
+                            columns: [
+                                { id: 'col-v1', title: 'A Separar' },
+                                { id: 'col-v2', title: 'Na Mala' },
+                                { id: 'col-v3', title: 'Pronto' }
+                            ],
+                            cards: [
+                                {
+                                    id: 'card-v1',
+                                    columnId: 'col-v2',
+                                    title: 'Documentos e Passagem',
+                                    notes: 'Embarque amanhã cedo • Levar RG/CNH original e comprovante salvo offline.',
+                                    priority: 'alta',
+                                    price: 0,
+                                    link: '',
+                                    tags: ['Essencial', 'Mochila'],
+                                    dueDate: offsetDate(0),
+                                    archived: false,
+                                    checklist: [
+                                        { id: 'item-v1', text: 'RG / CNH original', done: true },
+                                        { id: 'item-v2', text: 'Passagem salva no celular', done: true },
+                                        { id: 'item-v3', text: 'Endereço da hospedagem anotado', done: false }
+                                    ]
+                                },
+                                {
+                                    id: 'card-v2',
+                                    columnId: 'col-v1',
+                                    title: 'Roupas e Calçados',
+                                    notes: 'Conferir previsão de chuva em SP e levar 1 casaco leve.',
+                                    priority: 'media',
+                                    price: 0,
+                                    link: '',
+                                    tags: ['Mala'],
+                                    dueDate: offsetDate(1),
+                                    archived: false,
+                                    checklist: [
+                                        { id: 'item-v4', text: 'Mudas de roupa', done: false },
+                                        { id: 'item-v5', text: 'Tênis confortável', done: false },
+                                        { id: 'item-v6', text: 'Meias e roupas íntimas extras', done: false }
+                                    ]
+                                },
+                                {
+                                    id: 'card-v3',
+                                    columnId: 'col-v3',
+                                    title: 'Eletrônicos e Cabos',
+                                    notes: 'Carregar Power Bank 100% hoje à noite.',
+                                    priority: 'alta',
+                                    price: 0,
+                                    link: '',
+                                    tags: ['Tech'],
+                                    dueDate: offsetDate(0),
+                                    archived: false,
+                                    checklist: [
+                                        { id: 'item-v7', text: 'Carregador + cabo USB-C', done: true },
+                                        { id: 'item-v8', text: 'Power Bank', done: true },
+                                        { id: 'item-v9', text: 'Fone de ouvido', done: true }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            id: 'board-setup',
+                            name: 'Setup',
+                            icon: '🖥️',
+                            columns: [
+                                { id: 'col-s1', title: 'Pesquisando' },
+                                { id: 'col-s2', title: 'No Carrinho' },
+                                { id: 'col-s3', title: 'Comprado' }
+                            ],
+                            cards: [
+                                {
+                                    id: 'card-s1',
+                                    columnId: 'col-s2',
+                                    title: 'Monitor 32" QHD / 34" Ultrawide',
+                                    notes: 'Conferir padrão VESA 100x100mm para o braço articulado.',
+                                    priority: 'alta',
+                                    price: 1599.90,
+                                    link: 'https://www.kabum.com.br',
+                                    tags: ['Display'],
+                                    dueDate: '',
+                                    archived: false,
+                                    checklist: [
+                                        { id: 'item-s1', text: 'Comparar reviews', done: true },
+                                        { id: 'item-s2', text: 'Acompanhar cupom', done: false }
+                                    ]
+                                },
+                                {
+                                    id: 'card-s2',
+                                    columnId: 'col-s1',
+                                    title: 'Teclado Sem Fio Silencioso',
+                                    notes: 'Switch silencioso + apoio de pulso.',
+                                    priority: 'media',
+                                    price: 389.00,
+                                    link: 'https://www.amazon.com.br',
+                                    tags: ['Periféricos'],
+                                    dueDate: '',
+                                    archived: false,
+                                    checklist: [
+                                        { id: 'item-s3', text: 'Ver teste de som', done: false }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            id: 'board-geral',
+                            name: 'Geral',
+                            icon: '📋',
+                            columns: [
+                                { id: 'col-g1', title: 'A Fazer' },
+                                { id: 'col-g2', title: 'Em Andamento' },
+                                { id: 'col-g3', title: 'Concluído' }
+                            ],
+                            cards: [
+                                {
+                                    id: 'card-g1',
+                                    columnId: 'col-g1',
+                                    title: 'Organizar Rotina da Semana',
+                                    notes: 'Definir horários de treino, estudos e descanso.',
+                                    priority: 'media',
+                                    price: 0,
+                                    link: '',
+                                    tags: ['Pessoal'],
+                                    dueDate: offsetDate(3),
+                                    archived: false,
+                                    checklist: [
+                                        { id: 'item-g1', text: 'Revisar compromissos', done: false },
+                                        { id: 'item-g2', text: 'Definir metas do mês', done: false }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                };
+            }
+
+            // Estado global
+            let state = loadState();
+            let viewMode = localStorage.getItem(VIEW_KEY) || (window.innerWidth < 768 ? 'list' : 'kanban');
+            let searchQuery = '';
+            let searchScope = 'tab'; // 'tab' | 'global'
+            let priorityFilter = 'all';
+            let draggedCardId = null;
+
+            // Estado dos modais
+            let editingCardId = null;
+            let tempChecklist = [];
+            let editingTabId = null;
+            let selectedEmoji = EMOJIS[0];
+
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && Array.isArray(parsed.boards) && parsed.boards.length > 0) {
+                            if (!parsed.boards.some(b => b.id === parsed.activeBoardId)) {
+                                parsed.activeBoardId = parsed.boards[0].id;
+                            }
+                            return parsed;
+                        }
+                    }
+                } catch (e) {
+                    console.error('Erro ao carregar dados:', e);
+                }
+                return createInitialState();
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {
+                    console.error('Erro ao salvar dados:', e);
+                }
+            }
+
+            function getActiveBoard() {
+                return state.boards.find(b => b.id === state.activeBoardId) || state.boards[0];
+            }
+
+            // Tema
+            function initTheme() {
+                const saved = localStorage.getItem(THEME_KEY) || 'dark';
+                document.documentElement.setAttribute('data-theme', saved);
+                document.getElementById('btn-theme').textContent = saved === 'dark' ? '☀️' : '🌙';
+            }
+
+            function toggleTheme() {
+                const cur = document.documentElement.getAttribute('data-theme');
+                const next = cur === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', next);
+                localStorage.setItem(THEME_KEY, next);
+                document.getElementById('btn-theme').textContent = next === 'dark' ? '☀️' : '🌙';
+            }
+
+            // Toast
+            function showToast(msg, type) {
+                const box = document.getElementById('toast-container');
+                const el = document.createElement('div');
+                el.className = `toast ${type || ''}`;
+                el.textContent = msg;
+                box.appendChild(el);
+                setTimeout(() => el.remove(), 2500);
+            }
+
+            // Copiar texto (iFrame safe)
+            function copyText(text, msg) {
+                if (!text) return;
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(msg || 'Copiado!', 'success');
+                } catch (e) {
+                    showToast('Erro ao copiar.', 'error');
+                }
+                document.body.removeChild(ta);
+            }
+
+            // Diálogo próprio (substitui confirm/prompt)
+            function openDialog(opts) {
+                return new Promise(resolve => {
+                    const modal = document.getElementById('dialog-modal');
+                    const input = document.getElementById('dialog-input');
+                    const btnOk = document.getElementById('dialog-confirm');
+                    const btnCancel = document.getElementById('dialog-cancel');
+
+                    document.getElementById('dialog-title').textContent = opts.title || 'Confirmação';
+                    document.getElementById('dialog-message').textContent = opts.message || '';
+                    btnOk.textContent = opts.confirmText || 'Confirmar';
+                    btnOk.className = opts.danger ? 'btn-danger' : 'btn-primary';
+
+                    if (opts.prompt) {
+                        input.style.display = 'block';
+                        input.value = opts.defaultValue || '';
+                    } else {
+                        input.style.display = 'none';
+                    }
+
+                    modal.classList.add('open');
+                    if (opts.prompt) setTimeout(() => input.focus(), 40);
+
+                    function close(val) {
+                        modal.classList.remove('open');
+                        btnOk.onclick = null;
+                        btnCancel.onclick = null;
+                        input.onkeydown = null;
+                        resolve(val);
+                    }
+
+                    btnCancel.onclick = () => close(null);
+                    btnOk.onclick = () => close(opts.prompt ? input.value.trim() : true);
+                    input.onkeydown = (e) => {
+                        if (e.key === 'Enter') close(input.value.trim());
+                        if (e.key === 'Escape') close(null);
+                    };
+                });
+            }
+
+            // Helpers de status
+            function getDueInfo(dateStr) {
+                if (!dateStr) return null;
+                const [y, m, d] = dateStr.split('-').map(Number);
+                const due = new Date(y, m - 1, d);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const diff = Math.round((due - today) / 86400000);
+                const label = `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+                if (diff < 0) return { text: `Atrasado (${label})`, cls: 'badge-overdue' };
+                if (diff === 0) return { text: 'Hoje', cls: 'badge-today' };
+                if (diff === 1) return { text: 'Amanhã', cls: 'badge-due' };
+                return { text: label, cls: 'badge-due' };
+            }
+
+            function getBoardStats(board) {
+                const active = board.cards.filter(c => !c.archived);
+                let totalItems = 0, doneItems = 0, budget = 0;
+                active.forEach(c => {
+                    if (c.price && !isNaN(Number(c.price))) budget += Number(c.price);
+                    (c.checklist || []).forEach(i => {
+                        totalItems++;
+                        if (i.done) doneItems++;
+                    });
+                });
+                const pct = totalItems === 0 ? 0 : Math.round((doneItems / totalItems) * 100);
+                return { count: active.length, totalItems, doneItems, pct, budget };
+            }
+
+            function cardMatches(card) {
+                if (card.archived) return false;
+                if (priorityFilter !== 'all' && card.priority !== priorityFilter) return false;
+                if (searchScope === 'tab' && searchQuery.trim()) {
+                    const q = searchQuery.trim().toLowerCase();
+                    const hit = (card.title || '').toLowerCase().includes(q)
+                        || (card.notes || '').toLowerCase().includes(q)
+                        || (card.tags || []).some(t => t.toLowerCase().includes(q))
+                        || (card.checklist || []).some(i => i.text.toLowerCase().includes(q));
+                    if (!hit) return false;
+                }
+                return true;
+            }
+
+            // ==================== RENDERIZAÇÃO ====================
+            function renderAll() {
+                renderHeaderMetrics();
+                renderTabs();
+                document.getElementById('btn-view-kanban').classList.toggle('active', viewMode === 'kanban');
+                document.getElementById('btn-view-list').classList.toggle('active', viewMode === 'list');
+                if (viewMode === 'list') renderListView();
+                else renderKanbanView();
+            }
+
+            function renderHeaderMetrics() {
+                const board = getActiveBoard();
+                const stats = getBoardStats(board);
+                document.getElementById('board-progress-bar').style.width = `${stats.pct}%`;
+                document.getElementById('board-progress-text').textContent = `${stats.pct}% (${stats.doneItems}/${stats.totalItems})`;
+
+                const budgetPill = document.getElementById('board-budget-pill');
+                if (stats.budget > 0) {
+                    budgetPill.classList.add('visible');
+                    document.getElementById('board-budget-text').textContent = formatBRL(stats.budget);
+                } else {
+                    budgetPill.classList.remove('visible');
+                }
+
+                const archivedCount = state.boards.reduce((acc, b) => acc + b.cards.filter(c => c.archived).length, 0);
+                document.getElementById('archived-count').textContent = archivedCount;
+            }
+
+            function renderTabs() {
+                const container = document.getElementById('tabs-container');
+                container.innerHTML = '';
+
+                state.boards.forEach(board => {
+                    const active = board.id === state.activeBoardId;
+                    const stats = getBoardStats(board);
+
+                    const chip = document.createElement('div');
+                    chip.className = `tab-chip ${active ? 'active' : ''}`;
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'tab-chip-btn';
+                    btn.innerHTML = `<span>${board.icon || '📋'}</span><span>${esc(board.name)}</span><span class="tab-count">${stats.totalItems > 0 ? `${stats.doneItems}/${stats.totalItems}` : stats.count}</span>`;
+                    btn.onclick = () => {
+                        if (state.activeBoardId !== board.id) {
+                            state.activeBoardId = board.id;
+                            saveState();
+                            renderAll();
+                        }
+                    };
+                    chip.appendChild(btn);
+
+                    if (active) {
+                        const acts = document.createElement('div');
+                        acts.className = 'tab-actions';
+
+                        const editBtn = document.createElement('button');
+                        editBtn.type = 'button';
+                        editBtn.className = 'tab-icon-btn';
+                        editBtn.title = 'Renomear aba';
+                        editBtn.textContent = '✏️';
+                        editBtn.onclick = () => openTabModal(board.id);
+                        acts.appendChild(editBtn);
+
+                        if (state.boards.length > 1) {
+                            const delBtn = document.createElement('button');
+                            delBtn.type = 'button';
+                            delBtn.className = 'tab-icon-btn danger';
+                            delBtn.title = 'Excluir aba';
+                            delBtn.textContent = '✕';
+                            delBtn.onclick = () => deleteBoard(board.id);
+                            acts.appendChild(delBtn);
+                        }
+                        chip.appendChild(acts);
+                    }
+                    container.appendChild(chip);
+                });
+            }
+
+            // --- MODO QUADRO ---
+            function renderKanbanView() {
+                const board = getActiveBoard();
+                const container = document.getElementById('board-container');
+                container.className = 'kanban-board';
+                container.innerHTML = '';
+
+                board.columns.forEach((col, colIndex) => {
+                    const cards = board.cards.filter(c => c.columnId === col.id && cardMatches(c));
+                    const colBudget = cards.reduce((s, c) => s + (Number(c.price) || 0), 0);
+
+                    const colEl = document.createElement('section');
+                    colEl.className = 'kanban-column';
+                    colEl.dataset.colId = col.id;
+
+                    const header = document.createElement('div');
+                    header.className = 'col-header';
+                    header.innerHTML = `
+                        <div class="col-header-row">
+                            <div class="col-title-wrap">
+                                <h2 class="col-title">${esc(col.title)}</h2>
+                                <span class="col-count">${cards.length}</span>
+                            </div>
+                            <div style="display:flex; gap:2px;">
+                                <button type="button" class="tab-icon-btn" data-act="rename-col" title="Renomear coluna">✏️</button>
+                                <button type="button" class="tab-icon-btn danger" data-act="del-col" title="Excluir coluna">🗑️</button>
+                            </div>
+                        </div>
+                        ${colBudget > 0 ? `<div class="col-budget">Total: ${formatBRL(colBudget)}</div>` : ''}
+                    `;
+                    header.querySelector('[data-act="rename-col"]').onclick = () => renameColumn(col.id);
+                    header.querySelector('[data-act="del-col"]').onclick = () => deleteColumn(col.id);
+                    colEl.appendChild(header);
+
+                    const cardsBox = document.createElement('div');
+                    cardsBox.className = 'col-cards';
+                    cardsBox.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        colEl.classList.add('drop-active');
+                    });
+                    cardsBox.addEventListener('dragleave', (e) => {
+                        if (!colEl.contains(e.relatedTarget)) colEl.classList.remove('drop-active');
+                    });
+                    cardsBox.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        colEl.classList.remove('drop-active');
+                        if (draggedCardId) moveCardToColumn(draggedCardId, col.id, e.clientY, cardsBox);
+                    });
+
+                    if (cards.length === 0) {
+                        cardsBox.innerHTML = `<div class="empty-msg">Nenhum cartão aqui</div>`;
+                    } else {
+                        cards.forEach(card => cardsBox.appendChild(buildKanbanCard(card, colIndex, board.columns.length)));
+                    }
+                    colEl.appendChild(cardsBox);
+
+                    const footer = document.createElement('div');
+                    footer.className = 'col-footer';
+                    const addBtn = document.createElement('button');
+                    addBtn.type = 'button';
+                    addBtn.className = 'btn-add-card';
+                    addBtn.textContent = '+ Novo Cartão';
+                    addBtn.onclick = () => openCardModal(null, col.id);
+                    footer.appendChild(addBtn);
+                    colEl.appendChild(footer);
+
+                    container.appendChild(colEl);
+                });
+
+                const addColBtn = document.createElement('button');
+                addColBtn.type = 'button';
+                addColBtn.className = 'btn-add-col';
+                addColBtn.textContent = '+ Nova Coluna';
+                addColBtn.onclick = createColumn;
+                container.appendChild(addColBtn);
+            }
+
+            function buildKanbanCard(card, colIndex, totalCols) {
+                const el = document.createElement('article');
+                el.className = 'card';
+                el.dataset.cardId = card.id;
+                el.draggable = false; // Só ativa ao segurar a alça ⠿
+
+                const due = getDueInfo(card.dueDate);
+                const chk = card.checklist || [];
+                const total = chk.length;
+                const done = chk.filter(i => i.done).length;
+                const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+                const prioLabel = card.priority === 'alta' ? 'Alta' : card.priority === 'media' ? 'Média' : 'Baixa';
+
+                el.innerHTML = `
+                    <div class="card-top">
+                        <div class="card-top-left">
+                            <span class="drag-handle" title="Arrastar cartão">⠿</span>
+                            <span class="badge badge-${card.priority || 'media'}">${prioLabel}</span>
+                            ${due ? `<span class="badge ${due.cls}">${due.text}</span>` : ''}
+                        </div>
+                        <div class="card-actions">
+                            <button type="button" class="card-btn" data-act="edit">✏️ Editar</button>
+                            <button type="button" class="card-btn danger" data-act="delete" title="Excluir cartão">🗑️</button>
+                        </div>
+                    </div>
+
+                    ${(card.tags && card.tags.length) ? `<div class="tags-row">${card.tags.map(t => `<span class="tag-chip">${esc(t)}</span>`).join('')}</div>` : ''}
+
+                    <h3 class="card-title" data-act="open-title">${esc(card.title)}</h3>
+
+                    ${(card.price > 0 || card.link) ? `
+                        <div class="card-meta-row">
+                            ${card.price > 0 ? `<span class="price-tag">${formatBRL(card.price)}</span>` : ''}
+                            ${card.link ? `<a class="card-link" href="${esc(card.link)}" target="_blank" rel="noopener noreferrer">Abrir link ↗</a>` : ''}
+                        </div>
+                    ` : ''}
+
+                    ${card.notes ? `
+                        <div class="notes-box">
+                            <p class="notes-text">${esc(card.notes)}</p>
+                            <button type="button" class="btn-copy-mini" data-act="copy">Copiar</button>
+                        </div>
+                    ` : ''}
+
+                    ${total > 0 ? `
+                        <div class="chk-section">
+                            <div class="chk-header">
+                                <span>Checklist</span>
+                                <span>${done}/${total}</span>
+                            </div>
+                            <div class="chk-bar"><div class="chk-bar-fill ${done === total ? 'done' : ''}" style="width:${pct}%"></div></div>
+                            <div class="chk-list">
+                                ${chk.map(item => `
+                                    <label class="chk-item-label">
+                                        <input type="checkbox" data-item-id="${esc(item.id)}" ${item.done ? 'checked' : ''}>
+                                        <span class="${item.done ? 'chk-done' : ''}">${esc(item.text)}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <div class="card-move-row">
+                        <button type="button" class="btn-move" data-act="prev" ${colIndex === 0 ? 'disabled' : ''}>← Voltar</button>
+                        <button type="button" class="btn-move" data-act="next" ${colIndex === totalCols - 1 ? 'disabled' : ''}>Avançar →</button>
+                    </div>
+                `;
+
+                // Drag apenas pela alça ⠿
+                const handle = el.querySelector('.drag-handle');
+                handle.addEventListener('mousedown', () => { el.draggable = true; });
+                handle.addEventListener('mouseup', () => { el.draggable = false; });
+                el.addEventListener('dragstart', (e) => {
+                    if (!el.draggable) { e.preventDefault(); return; }
+                    draggedCardId = card.id;
+                    el.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                });
+                el.addEventListener('dragend', () => {
+                    draggedCardId = null;
+                    el.draggable = false;
+                    el.classList.remove('dragging');
+                    document.querySelectorAll('.drop-active').forEach(x => x.classList.remove('drop-active'));
+                });
+
+                // Botões diretos (sem conflito de drag)
+                el.querySelector('[data-act="edit"]').onclick = () => openCardModal(card.id);
+                el.querySelector('[data-act="open-title"]').onclick = () => openCardModal(card.id);
+                el.querySelector('[data-act="delete"]').onclick = () => confirmDeleteCard(card.id);
+
+                const copyBtn = el.querySelector('[data-act="copy"]');
+                if (copyBtn) copyBtn.onclick = () => copyText(card.notes, 'Nota copiada!');
+
+                el.querySelectorAll('.chk-list input[type="checkbox"]').forEach(cb => {
+                    cb.onchange = () => toggleInlineChecklist(card.id, cb.dataset.itemId);
+                });
+
+                el.querySelector('[data-act="prev"]').onclick = () => quickMove(card.id, -1);
+                el.querySelector('[data-act="next"]').onclick = () => quickMove(card.id, 1);
+
+                return el;
+            }
+
+            // --- MODO LISTA (CELULAR) ---
+            function renderListView() {
+                const board = getActiveBoard();
+                const container = document.getElementById('board-container');
+                container.className = 'list-view';
+                container.innerHTML = '';
+
+                board.columns.forEach(col => {
+                    const cards = board.cards.filter(c => c.columnId === col.id && cardMatches(c));
+                    const colBudget = cards.reduce((s, c) => s + (Number(c.price) || 0), 0);
+
+                    const sec = document.createElement('section');
+                    sec.className = 'list-section';
+
+                    const head = document.createElement('div');
+                    head.className = 'list-section-header';
+                    head.innerHTML = `
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <h2 class="col-title">${esc(col.title)}</h2>
+                            <span class="col-count">${cards.length}</span>
+                            ${colBudget > 0 ? `<span class="col-budget" style="margin:0;">${formatBRL(colBudget)}</span>` : ''}
+                        </div>
+                        <button type="button" class="btn-primary" style="padding:5px 10px; font-size:12px;" data-act="add">+ Cartão</button>
+                    `;
+                    head.querySelector('[data-act="add"]').onclick = () => openCardModal(null, col.id);
+                    sec.appendChild(head);
+
+                    if (cards.length === 0) {
+                        const emp = document.createElement('div');
+                        emp.style.padding = '16px';
+                        emp.style.textAlign = 'center';
+                        emp.style.color = 'var(--text-muted)';
+                        emp.style.fontSize = '12px';
+                        emp.textContent = 'Nenhum cartão nesta etapa.';
+                        sec.appendChild(emp);
+                    } else {
+                        cards.forEach(card => {
+                            const due = getDueInfo(card.dueDate);
+                            const prioLabel = card.priority === 'alta' ? 'Alta' : card.priority === 'media' ? 'Média' : 'Baixa';
+                            const chk = card.checklist || [];
+
+                            const row = document.createElement('div');
+                            row.className = 'list-card';
+                            row.dataset.cardId = card.id;
+                            row.innerHTML = `
+                                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+                                    <div style="flex:1; min-width:180px;">
+                                        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:5px;">
+                                            <span class="badge badge-${card.priority || 'media'}">${prioLabel}</span>
+                                            ${due ? `<span class="badge ${due.cls}">${due.text}</span>` : ''}
+                                            ${card.price > 0 ? `<span class="price-tag">${formatBRL(card.price)}</span>` : ''}
+                                        </div>
+                                        <h3 class="card-title" data-act="open-title" style="font-size:15px;">${esc(card.title)}</h3>
+                                    </div>
+                                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                        <select class="ctrl-select" data-act="move-col" aria-label="Mover coluna">
+                                            ${board.columns.map(c => `<option value="${esc(c.id)}" ${c.id === card.columnId ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}
+                                        </select>
+                                        <button type="button" class="card-btn" data-act="edit">✏️ Editar</button>
+                                        <button type="button" class="card-btn danger" data-act="delete" title="Excluir">🗑️</button>
+                                    </div>
+                                </div>
+                                ${card.link ? `<a class="card-link" href="${esc(card.link)}" target="_blank" rel="noopener noreferrer">Abrir link do produto ↗</a>` : ''}
+                                ${card.notes ? `
+                                    <div class="notes-box">
+                                        <p class="notes-text">${esc(card.notes)}</p>
+                                        <button type="button" class="btn-copy-mini" data-act="copy">Copiar</button>
+                                    </div>
+                                ` : ''}
+                                ${chk.length > 0 ? `
+                                    <div style="display:flex; flex-direction:column; gap:6px;">
+                                        ${chk.map(item => `
+                                            <label class="list-chk-label">
+                                                <input type="checkbox" data-item-id="${esc(item.id)}" ${item.done ? 'checked' : ''}>
+                                                <span class="${item.done ? 'chk-done' : ''}">${esc(item.text)}</span>
+                                            </label>
+                                        `).join('')}
+                                    </div>
+                                ` : ''}
+                            `;
+
+                            row.querySelector('[data-act="open-title"]').onclick = () => openCardModal(card.id);
+                            row.querySelector('[data-act="edit"]').onclick = () => openCardModal(card.id);
+                            row.querySelector('[data-act="delete"]').onclick = () => confirmDeleteCard(card.id);
+                            row.querySelector('[data-act="move-col"]').onchange = (e) => {
+                                card.columnId = e.target.value;
+                                saveState();
+                                renderAll();
+                            };
+                            const cp = row.querySelector('[data-act="copy"]');
+                            if (cp) cp.onclick = () => copyText(card.notes, 'Nota copiada!');
+                            row.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                                cb.onchange = () => toggleInlineChecklist(card.id, cb.dataset.itemId);
+                            });
+
+                            sec.appendChild(row);
+                        });
+                    }
+                    container.appendChild(sec);
+                });
+            }
+
+            // ==================== MODAL DE EDIÇÃO DE CARTÃO (ZERO PERDA DE FOCO) ====================
+            function openCardModal(cardId, defaultColId) {
+                const board = getActiveBoard();
+                const colSelect = document.getElementById('edit-column');
+                colSelect.innerHTML = board.columns.map(c => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('');
+
+                const btnDel = document.getElementById('btn-delete-card-modal');
+                const btnArch = document.getElementById('btn-archive-card');
+
+                if (cardId) {
+                    const card = board.cards.find(c => c.id === cardId);
+                    if (!card) return;
+                    editingCardId = card.id;
+                    document.getElementById('card-modal-title').textContent = 'Editar Cartão';
+                    document.getElementById('edit-title').value = card.title || '';
+                    colSelect.value = card.columnId;
+                    document.getElementById('edit-priority').value = card.priority || 'media';
+                    document.getElementById('edit-due').value = card.dueDate || '';
+                    document.getElementById('edit-price').value = card.price ? String(card.price) : '';
+                    document.getElementById('edit-link').value = card.link || '';
+                    document.getElementById('edit-tags').value = (card.tags || []).join(', ');
+                    document.getElementById('edit-notes').value = card.notes || '';
+                    tempChecklist = (card.checklist || []).map(i => ({ id: String(i.id), text: String(i.text || ''), done: !!i.done }));
+                    btnDel.style.display = 'inline-block';
+                    btnArch.style.display = 'inline-block';
+                } else {
+                    editingCardId = null;
+                    document.getElementById('card-modal-title').textContent = 'Novo Cartão';
+                    document.getElementById('edit-title').value = '';
+                    colSelect.value = defaultColId || (board.columns[0] ? board.columns[0].id : '');
+                    document.getElementById('edit-priority').value = 'media';
+                    document.getElementById('edit-due').value = '';
+                    document.getElementById('edit-price').value = '';
+                    document.getElementById('edit-link').value = '';
+                    document.getElementById('edit-tags').value = '';
+                    document.getElementById('edit-notes').value = '';
+                    tempChecklist = [];
+                    btnDel.style.display = 'none';
+                    btnArch.style.display = 'none';
+                }
+
+                renderModalChecklist();
+                document.getElementById('card-modal').classList.add('open');
+                setTimeout(() => document.getElementById('edit-title').focus(), 40);
+            }
+
+            function closeCardModal() {
+                document.getElementById('card-modal').classList.remove('open');
+                editingCardId = null;
+            }
+
+            function updateModalChecklistProgress() {
+                const total = tempChecklist.length;
+                const done = tempChecklist.filter(i => i.done).length;
+                const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+                document.getElementById('edit-chk-counter').textContent = `${done}/${total} (${pct}%)`;
+                document.getElementById('edit-chk-bar').style.width = `${pct}%`;
+            }
+
+            // Só é chamada ao abrir o modal, adicionar item ou remover item (NUNCA no evento 'input')
+            function renderModalChecklist() {
+                const list = document.getElementById('edit-chk-list');
+                list.innerHTML = '';
+                updateModalChecklistProgress();
+
+                if (tempChecklist.length === 0) {
+                    const p = document.createElement('p');
+                    p.style.margin = '0';
+                    p.style.fontSize = '12px';
+                    p.style.color = 'var(--text-muted)';
+                    p.textContent = 'Nenhum item no checklist ainda.';
+                    list.appendChild(p);
+                    return;
+                }
+
+                tempChecklist.forEach((item, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'modal-chk-row';
+
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.checked = item.done;
+
+                    const txt = document.createElement('input');
+                    txt.type = 'text';
+                    txt.value = item.text;
+                    if (item.done) txt.classList.add('is-done');
+
+                    // Atualiza apenas em memória — sem re-renderizar o DOM
+                    cb.onchange = () => {
+                        tempChecklist[index].done = cb.checked;
+                        txt.classList.toggle('is-done', cb.checked);
+                        updateModalChecklistProgress();
+                    };
+
+                    txt.oninput = () => {
+                        tempChecklist[index].text = txt.value;
+                    };
+
+                    const del = document.createElement('button');
+                    del.type = 'button';
+                    del.className = 'btn-remove-chk';
+                    del.title = 'Remover item';
+                    del.textContent = '✕';
+                    del.onclick = () => {
+                        tempChecklist.splice(index, 1);
+                        renderModalChecklist();
+                    };
+
+                    row.appendChild(cb);
+                    row.appendChild(txt);
+                    row.appendChild(del);
+                    list.appendChild(row);
+                });
+            }
+
+            function saveCardModal() {
+                const title = document.getElementById('edit-title').value.trim();
+                if (!title) {
+                    showToast('Digite um título para o cartão.', 'error');
+                    document.getElementById('edit-title').focus();
+                    return;
+                }
+
+                const priceNum = parseFloat(document.getElementById('edit-price').value);
+                const cleanChk = tempChecklist
+                    .map(i => ({ id: i.id || uid('item'), text: (i.text || '').trim(), done: !!i.done }))
+                    .filter(i => i.text.length > 0);
+
+                const payload = {
+                    title,
+                    columnId: document.getElementById('edit-column').value,
+                    priority: document.getElementById('edit-priority').value,
+                    dueDate: document.getElementById('edit-due').value,
+                    price: isNaN(priceNum) ? 0 : priceNum,
+                    link: document.getElementById('edit-link').value.trim(),
+                    tags: document.getElementById('edit-tags').value.split(',').map(t => t.trim()).filter(Boolean),
+                    notes: document.getElementById('edit-notes').value.trim(),
+                    checklist: cleanChk,
+                    archived: false
+                };
+
+                const board = getActiveBoard();
+                if (editingCardId) {
+                    const idx = board.cards.findIndex(c => c.id === editingCardId);
+                    if (idx !== -1) board.cards[idx] = Object.assign({}, board.cards[idx], payload);
+                    showToast('Alterações salvas!', 'success');
+                } else {
+                    board.cards.push(Object.assign({ id: uid('card') }, payload));
+                    showToast('Cartão criado!', 'success');
+                }
+
+                saveState();
+                closeCardModal();
+                renderAll();
+            }
+
+            // ==================== AÇÕES DE CARTÃO, COLUNA E ABA ====================
+            function toggleInlineChecklist(cardId, itemId) {
+                const card = getActiveBoard().cards.find(c => c.id === cardId);
+                if (!card) return;
+                const item = (card.checklist || []).find(i => i.id === itemId);
+                if (item) {
+                    item.done = !item.done;
+                    saveState();
+                    renderAll();
+                }
+            }
+
+            async function confirmDeleteCard(cardId) {
+                const board = getActiveBoard();
+                const card = board.cards.find(c => c.id === cardId);
+                if (!card) return;
+                const ok = await openDialog({
+                    title: 'Excluir Cartão',
+                    message: `Tem certeza que deseja excluir "${card.title}"?`,
+                    confirmText: 'Excluir',
+                    danger: true
+                });
+                if (ok) {
+                    board.cards = board.cards.filter(c => c.id !== cardId);
+                    saveState();
+                    closeCardModal();
+                    renderAll();
+                    showToast('Cartão excluído!');
+                }
+            }
+
+            function moveCardToColumn(cardId, colId, dropY, container) {
+                const board = getActiveBoard();
+                const idx = board.cards.findIndex(c => c.id === cardId);
+                if (idx === -1) return;
+                const [card] = board.cards.splice(idx, 1);
+                card.columnId = colId;
+
+                const domCards = [...container.querySelectorAll('.card:not(.dragging)')];
+                let beforeId = null;
+                for (const el of domCards) {
+                    const rect = el.getBoundingClientRect();
+                    if (dropY < rect.top + rect.height / 2) {
+                        beforeId = el.dataset.cardId;
+                        break;
+                    }
+                }
+                if (beforeId) {
+                    const tIdx = board.cards.findIndex(c => c.id === beforeId);
+                    board.cards.splice(tIdx, 0, card);
+                } else {
+                    board.cards.push(card);
+                }
+                saveState();
+                renderAll();
+            }
+
+            function quickMove(cardId, dir) {
+                const board = getActiveBoard();
+                const card = board.cards.find(c => c.id === cardId);
+                if (!card) return;
+                const cur = board.columns.findIndex(c => c.id === card.columnId);
+                const next = cur + dir;
+                if (next >= 0 && next < board.columns.length) {
+                    card.columnId = board.columns[next].id;
+                    saveState();
+                    renderAll();
+                }
+            }
+
+            async function createColumn() {
+                const name = await openDialog({ title: 'Nova Coluna', message: 'Digite o nome da coluna:', prompt: true, confirmText: 'Criar' });
+                if (name) {
+                    getActiveBoard().columns.push({ id: uid('col'), title: name });
+                    saveState();
+                    renderAll();
+                    showToast('Coluna criada!', 'success');
+                }
+            }
+
+            async function renameColumn(colId) {
+                const col = getActiveBoard().columns.find(c => c.id === colId);
+                if (!col) return;
+                const name = await openDialog({ title: 'Renomear Coluna', message: 'Novo nome:', prompt: true, defaultValue: col.title, confirmText: 'Salvar' });
+                if (name) {
+                    col.title = name;
+                    saveState();
+                    renderAll();
+                }
+            }
+
+            async function deleteColumn(colId) {
+                const board = getActiveBoard();
+                const col = board.columns.find(c => c.id === colId);
+                if (!col) return;
+                const ok = await openDialog({ title: 'Excluir Coluna', message: `Excluir "${col.title}" e todos os cartões dela?`, confirmText: 'Excluir', danger: true });
+                if (ok) {
+                    board.columns = board.columns.filter(c => c.id !== colId);
+                    board.cards = board.cards.filter(c => c.columnId !== colId);
+                    saveState();
+                    renderAll();
+                    showToast('Coluna excluída!');
+                }
+            }
+
+            // Abas
+            function renderEmojiGrid() {
+                const grid = document.getElementById('emoji-grid');
+                grid.innerHTML = '';
+                EMOJIS.forEach(em => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = `emoji-btn ${em === selectedEmoji ? 'selected' : ''}`;
+                    b.textContent = em;
+                    b.onclick = () => { selectedEmoji = em; renderEmojiGrid(); };
+                    grid.appendChild(b);
+                });
+            }
+
+            function openTabModal(boardId) {
+                const inp = document.getElementById('tab-name-input');
+                const tplWrap = document.getElementById('tab-template-wrap');
+                if (boardId) {
+                    const b = state.boards.find(x => x.id === boardId);
+                    if (!b) return;
+                    editingTabId = b.id;
+                    document.getElementById('tab-modal-title').textContent = 'Editar Aba';
+                    inp.value = b.name;
+                    selectedEmoji = b.icon || '📋';
+                    tplWrap.style.display = 'none';
+                } else {
+                    editingTabId = null;
+                    document.getElementById('tab-modal-title').textContent = 'Nova Aba';
+                    inp.value = '';
+                    selectedEmoji = '💼';
+                    tplWrap.style.display = 'block';
+                }
+                renderEmojiGrid();
+                document.getElementById('tab-modal').classList.add('open');
+                setTimeout(() => inp.focus(), 40);
+            }
+
+            function saveTabModal() {
+                const name = document.getElementById('tab-name-input').value.trim();
+                if (!name) return showToast('Digite o nome da aba.', 'error');
+                if (editingTabId) {
+                    const b = state.boards.find(x => x.id === editingTabId);
+                    if (b) { b.name = name; b.icon = selectedEmoji; }
+                } else {
+                    const tpl = document.getElementById('tab-template-select').value;
+                    const cols = (TEMPLATES[tpl] || TEMPLATES.kanban).map(t => ({ id: uid('col'), title: t }));
+                    const nb = { id: uid('board'), name, icon: selectedEmoji, columns: cols, cards: [] };
+                    state.boards.push(nb);
+                    state.activeBoardId = nb.id;
+                }
+                saveState();
+                document.getElementById('tab-modal').classList.remove('open');
+                renderAll();
+                showToast('Aba salva!', 'success');
+            }
+
+            async function deleteBoard(boardId) {
+                if (state.boards.length <= 1) return;
+                const b = state.boards.find(x => x.id === boardId);
+                if (!b) return;
+                const ok = await openDialog({ title: 'Excluir Aba', message: `Excluir a aba "${b.icon} ${b.name}"?`, confirmText: 'Excluir', danger: true });
+                if (ok) {
+                    state.boards = state.boards.filter(x => x.id !== boardId);
+                    if (state.activeBoardId === boardId) state.activeBoardId = state.boards[0].id;
+                    saveState();
+                    renderAll();
+                    showToast('Aba excluída!');
+                }
+            }
+
+            // Busca Global
+            function renderGlobalResults() {
+                const box = document.getElementById('global-results');
+                const q = searchQuery.trim().toLowerCase();
+                if (searchScope !== 'global' || !q) {
+                    box.classList.remove('open');
+                    return;
+                }
+                const hits = [];
+                state.boards.forEach(b => {
+                    b.cards.filter(c => !c.archived).forEach(c => {
+                        const m = (c.title || '').toLowerCase().includes(q)
+                            || (c.notes || '').toLowerCase().includes(q)
+                            || (c.tags || []).some(t => t.toLowerCase().includes(q))
+                            || (c.checklist || []).some(i => i.text.toLowerCase().includes(q));
+                        if (m) hits.push({ board: b, card: c });
+                    });
+                });
+                box.classList.add('open');
+                box.innerHTML = '';
+                if (!hits.length) {
+                    box.innerHTML = `<div style="padding:10px; font-size:12px; color:var(--text-muted); text-align:center;">Nada encontrado.</div>`;
+                    return;
+                }
+                hits.forEach(({ board, card }) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'global-result-item';
+                    btn.innerHTML = `<div><div style="font-weight:700; font-size:13px;">${esc(card.title)}</div><div style="font-size:11px; color:var(--text-muted);">${board.icon} ${esc(board.name)}</div></div>`;
+                    btn.onclick = () => {
+                        box.classList.remove('open');
+                        state.activeBoardId = board.id;
+                        saveState();
+                        renderAll();
+                        setTimeout(() => {
+                            const el = document.querySelector(`[data-card-id="${card.id}"]`);
+                            if (el) {
+                                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                el.classList.add('highlight');
+                                setTimeout(() => el.classList.remove('highlight'), 2000);
+                            }
+                        }, 60);
+                    };
+                    box.appendChild(btn);
+                });
+            }
+
+            // Arquivados
+            function openArchivedModal() {
+                const list = document.getElementById('archived-list');
+                list.innerHTML = '';
+                const items = [];
+                state.boards.forEach(b => b.cards.filter(c => c.archived).forEach(c => items.push({ board: b, card: c })));
+
+                if (!items.length) {
+                    list.innerHTML = `<p style="text-align:center; color:var(--text-muted);">Nenhum cartão arquivado.</p>`;
+                } else {
+                    items.forEach(({ board, card }) => {
+                        const row = document.createElement('div');
+                        row.className = 'modal-chk-row';
+                        row.style.justifyContent = 'space-between';
+                        row.innerHTML = `
+                            <div>
+                                <div style="font-weight:700;">${esc(card.title)}</div>
+                                <div style="font-size:11px; color:var(--text-muted);">${board.icon} ${esc(board.name)}</div>
+                            </div>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" class="btn-primary" style="padding:5px 10px; font-size:12px;" data-act="restore">Restaurar</button>
+                                <button type="button" class="btn-danger" style="padding:5px 10px; font-size:12px;" data-act="del">Excluir</button>
+                            </div>
+                        `;
+                        row.querySelector('[data-act="restore"]').onclick = () => {
+                            card.archived = false;
+                            saveState();
+                            renderAll();
+                            openArchivedModal();
+                            showToast('Cartão restaurado!', 'success');
+                        };
+                        row.querySelector('[data-act="del"]').onclick = async () => {
+                            const ok = await openDialog({ title: 'Excluir Definitivamente', message: `Excluir "${card.title}"?`, confirmText: 'Excluir', danger: true });
+                            if (ok) {
+                                board.cards = board.cards.filter(c => c.id !== card.id);
+                                saveState();
+                                renderAll();
+                                openArchivedModal();
+                            }
+                        };
+                        list.appendChild(row);
+                    });
+                }
+                document.getElementById('archived-modal').classList.add('open');
+            }
+
+            // ==================== EVENTOS ====================
+            document.getElementById('btn-theme').onclick = toggleTheme;
+            document.getElementById('btn-view-kanban').onclick = () => { viewMode = 'kanban'; localStorage.setItem(VIEW_KEY, 'kanban'); renderAll(); };
+            document.getElementById('btn-view-list').onclick = () => { viewMode = 'list'; localStorage.setItem(VIEW_KEY, 'list'); renderAll(); };
+            document.getElementById('btn-new-tab').onclick = () => openTabModal(null);
+
+            document.getElementById('search-input').oninput = (e) => {
+                searchQuery = e.target.value;
+                if (searchScope === 'global') renderGlobalResults();
+                else renderAll();
+            };
+
+            document.getElementById('btn-search-scope').onclick = (e) => {
+                searchScope = searchScope === 'tab' ? 'global' : 'tab';
+                e.target.textContent = searchScope === 'global' ? 'Global' : 'Aba';
+                e.target.classList.toggle('global', searchScope === 'global');
+                if (searchScope === 'global') renderGlobalResults();
+                else { document.getElementById('global-results').classList.remove('open'); renderAll(); }
+            };
+
+            document.getElementById('priority-filter').onchange = (e) => { priorityFilter = e.target.value; renderAll(); };
+
+            // Eventos Modal Cartão
+            document.getElementById('btn-close-card-modal').onclick = closeCardModal;
+            document.getElementById('btn-cancel-card-modal').onclick = closeCardModal;
+            document.getElementById('btn-save-card').onclick = saveCardModal;
+            document.getElementById('edit-title').onkeydown = (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); saveCardModal(); }
+            };
+            document.getElementById('btn-copy-edit-notes').onclick = () => copyText(document.getElementById('edit-notes').value, 'Nota copiada!');
+            document.getElementById('btn-archive-card').onclick = () => {
+                if (!editingCardId) return;
+                const card = getActiveBoard().cards.find(c => c.id === editingCardId);
+                if (card) {
+                    card.archived = true;
+                    saveState();
+                    closeCardModal();
+                    renderAll();
+                    showToast('Cartão arquivado!');
+                }
+            };
+            document.getElementById('btn-delete-card-modal').onclick = () => {
+                if (editingCardId) confirmDeleteCard(editingCardId);
+            };
+            document.getElementById('btn-add-chk').onclick = () => {
+                const inp = document.getElementById('new-chk-input');
+                const val = inp.value.trim();
+                if (!val) return;
+                tempChecklist.push({ id: uid('item'), text: val, done: false });
+                inp.value = '';
+                renderModalChecklist();
+                inp.focus();
+            };
+            document.getElementById('new-chk-input').onkeydown = (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-add-chk').click(); }
+            };
+
+            // Eventos Modal Aba
+            document.getElementById('btn-close-tab-modal').onclick = () => document.getElementById('tab-modal').classList.remove('open');
+            document.getElementById('btn-cancel-tab-modal').onclick = () => document.getElementById('tab-modal').classList.remove('open');
+            document.getElementById('btn-save-tab').onclick = saveTabModal;
+
+            // Eventos Modal Arquivados
+            document.getElementById('btn-archived').onclick = openArchivedModal;
+            document.getElementById('btn-close-archived').onclick = () => document.getElementById('archived-modal').classList.remove('open');
+
+            // Eventos Modal Backup
+            document.getElementById('btn-backup').onclick = () => document.getElementById('backup-modal').classList.add('open');
+            document.getElementById('btn-close-backup').onclick = () => document.getElementById('backup-modal').classList.remove('open');
+            document.getElementById('btn-export-json').onclick = () => {
+                const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `kanbanflow-backup-${offsetDate(0)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Backup exportado!', 'success');
+            };
+            document.getElementById('import-json-file').onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const parsed = JSON.parse(ev.target.result);
+                        if (parsed && Array.isArray(parsed.boards) && parsed.boards.length) {
+                            state = parsed;
+                            saveState();
+                            renderAll();
+                            document.getElementById('backup-modal').classList.remove('open');
+                            showToast('Backup importado!', 'success');
+                        } else showToast('JSON inválido.', 'error');
+                    } catch (err) {
+                        showToast('Erro ao ler JSON.', 'error');
+                    }
+                    e.target.value = '';
+                };
+                reader.readAsText(file);
+            };
+            document.getElementById('btn-reset-data').onclick = async () => {
+                const ok = await openDialog({ title: 'Restaurar Exemplos', message: 'Substituir seus dados atuais pelos exemplos iniciais?', confirmText: 'Restaurar', danger: true });
+                if (ok) {
+                    state = createInitialState();
+                    saveState();
+                    document.getElementById('backup-modal').classList.remove('open');
+                    renderAll();
+                    showToast('Exemplos restaurados!');
+                }
+            };
+
+            // Inicialização
+            initTheme();
+            renderAll();
+        })();
+    </script>
+</body>
+</html>
